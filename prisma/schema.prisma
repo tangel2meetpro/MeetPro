@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Meeting {
+  id              String         @id @default(cuid())
+  roomName        String         @unique
+  title           String
+  hostName        String
+  scheduledAt     DateTime?
+  status          String         @default("created")
+  maxParticipants Int            @default(500)
+  isPublic        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  recordings      Recording[]
+  messages        Message[]
+  participants    Participant[]
+  breakoutRooms   BreakoutRoom[]
+}
+
+model Participant {
+  id          String   @id @default(cuid())
+  identity    String
+  displayName String
+  role        String   @default("participant")
+  joinedAt    DateTime @default(now())
+  meetingId   String
+  meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@index([meetingId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  sender    String
+  body      String
+  createdAt DateTime @default(now())
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model Recording {
+  id        String   @id @default(cuid())
+  egressId  String   @unique
+  status    String   @default("recording")
+  fileUrl   String?
+  startedAt DateTime @default(now())
+  stoppedAt DateTime?
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model BreakoutRoom {
+  id        String  @id @default(cuid())
+  name      String
+  roomName  String  @unique
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}

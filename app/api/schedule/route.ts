@@ -1,0 +1,5 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {randomBytes} from 'crypto';
+import {prisma} from '@/lib/prisma';
+export async function POST(req:NextRequest){try{const {title,hostName,scheduledAt}=await req.json();const date=new Date(scheduledAt);if(!title||!hostName||!scheduledAt||Number.isNaN(date.getTime())||date<=new Date())return NextResponse.json({error:'Isi judul, nama host, dan waktu jadwal di masa depan.'},{status:400});const roomName='meet-'+randomBytes(5).toString('hex');const meeting=await prisma.meeting.create({data:{roomName,title:String(title).slice(0,120),hostName:String(hostName).slice(0,80),scheduledAt:date,status:'scheduled',maxParticipants:500,isPublic:true}});return NextResponse.json({id:meeting.id,roomName,scheduledAt:meeting.scheduledAt});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Gagal menjadwalkan meeting'},{status:500});}}
+export async function GET(){try{return NextResponse.json(await prisma.meeting.findMany({where:{scheduledAt:{not:null}},orderBy:{scheduledAt:'asc'},take:100}));}catch{return NextResponse.json({error:'Database belum tersedia'},{status:503});}}
