@@ -56,8 +56,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Peserta belum mengaktifkan perangkat ini' }, { status: 409 });
     }
 
-    await service.mutePublishedTrack(room, target, track.sid, muteState);
-    return NextResponse.json({ success: true, muted: muteState });
+    const updatedTrack = await service.mutePublishedTrack(room, target, track.sid, muteState);
+    return NextResponse.json({ success: true, muted: updatedTrack.muted });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Gagal mengatur peserta' },

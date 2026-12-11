@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { LiveKitRoom, VideoConference, RoomAudioRenderer, useRemoteParticipants, useRoomContext } from '@livekit/components-react';
-import { RoomEvent, Track } from 'livekit-client';
+import { RoomEvent, Track, type Participant, type TrackPublication } from 'livekit-client';
 
 function HostControls({ roomName, hostCredential }: { roomName: string; hostCredential: string }) {
+  const room = useRoomContext();
   const participants = useRemoteParticipants({
     updateOnlyOn: [
       RoomEvent.TrackPublished,
@@ -15,6 +16,30 @@ function HostControls({ roomName, hostCredential }: { roomName: string; hostCred
   });
   const [pending, setPending] = useState('');
   const [notice, setNotice] = useState('');
+  const [mutedStates, setMutedStates] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const syncTrackState = (publication: TrackPublication, participant: Participant) => {
+      const source = publication.source === Track.Source.Microphone
+        ? 'microphone'
+        : publication.source === Track.Source.Camera
+          ? 'camera'
+          : null;
+      if (!source) return;
+
+      const key = `${participant.identity}:${source}`;
+      setMutedStates((current) => ({ ...current, [key]: publication.isMuted }));
+    };
+
+    room.on(RoomEvent.TrackMuted, syncTrackState);
+    room.on(RoomEvent.TrackUnmuted, syncTrackState);
+    room.on(RoomEvent.TrackPublished, syncTrackState);
+    return () => {
+      room.off(RoomEvent.TrackMuted, syncTrackState);
+      room.off(RoomEvent.TrackUnmuted, syncTrackState);
+      room.off(RoomEvent.TrackPublished, syncTrackState);
+    };
+  }, [room]);
 
   async function toggleTrack(targetIdentity: string, source: 'microphone' | 'camera', muted: boolean) {
     const key = `${targetIdentity}:${source}`;
@@ -27,6 +52,10 @@ function HostControls({ roomName, hostCredential }: { roomName: string; hostCred
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
+      if (typeof result.muted !== 'boolean') {
+        throw new Error('Server tidak mengembalikan status perangkat terbaru.');
+      }
+      setMutedStates((current) => ({ ...current, [key]: result.muted }));
       setNotice(`${source === 'microphone' ? 'Mikrofon' : 'Kamera'} peserta berhasil ${muted ? 'dimatikan' : 'diaktifkan'}.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Gagal mengatur peserta.');
@@ -55,18 +84,19 @@ function HostControls({ roomName, hostCredential }: { roomName: string; hostCred
                   ] as const).map((control) => {
                     const publication = participant.getTrackPublication(control.track);
                     const key = `${participant.identity}:${control.source}`;
+                    const isMuted = mutedStates[key] ?? publication?.isMuted ?? false;
                     return (
                       <button
                         key={control.source}
                         className="btn btn-secondary flex-1 !px-2 !py-1.5 text-xs"
                         disabled={!publication || pending === key}
-                        onClick={() => publication && toggleTrack(participant.identity, control.source, !publication.isMuted)}
+                        onClick={() => publication && toggleTrack(participant.identity, control.source, !isMuted)}
                       >
                         {!publication
                           ? `${control.label} belum aktif`
                           : pending === key
                             ? 'Memproses...'
-                            : `${publication.isMuted ? 'Aktifkan' : 'Matikan'} ${control.label}`}
+                            : `${isMuted ? 'Aktifkan' : 'Matikan'} ${control.label}`}
                       </button>
                     );
                   })}
