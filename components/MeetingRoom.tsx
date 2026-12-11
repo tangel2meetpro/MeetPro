@@ -308,8 +308,22 @@ export default function MeetingRoom({ roomName, name }: { roomName: string; name
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[#080d18] px-4 text-white">
-      <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+    <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[#080d18] px-4 py-8 text-white">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-45"
+        style={{
+          backgroundImage: "url('/team-photo.png')",
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          backgroundSize: 'min(100vw, 900px) auto',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-br from-[#080d18]/60 via-[#080d18]/55 to-blue-950/70"
+      />
+      <section className="relative z-10 w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900/85 p-6 shadow-2xl backdrop-blur-md">
         <h1 className="text-2xl font-bold">Siap bergabung?</h1>
         <p className="mt-2 text-sm text-slate-300">Periksa atau ganti nama Anda sebelum masuk ke meeting.</p>
         <label className="mt-6 block text-sm" htmlFor="meeting-display-name">Nama yang ditampilkan</label>

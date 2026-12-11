@@ -3,11 +3,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createHostCredential, roomService } from '@/lib/livekit';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { mapMeetingWithCounts, type MeetingWithCounts } from '@/lib/supabase-meetings';
+import { hasValidAdminPassword } from '@/lib/admin-auth';
 
 const meetingSelect =
   'id,room_name,title,host_name,scheduled_at,status,max_participants,is_public,created_at,participants(count),recordings(count)';
 
 export async function POST(req: NextRequest) {
+  if (!hasValidAdminPassword(req)) {
+    return NextResponse.json({ error: 'Password admin salah atau belum diatur' }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
     const hostName = String(body.hostName || '').trim().slice(0, 80);

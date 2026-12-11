@@ -2,21 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { roomService } from '@/lib/livekit';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { mapMeetingWithCounts, type MeetingWithCounts } from '@/lib/supabase-meetings';
+import { hasValidAdminPassword } from '@/lib/admin-auth';
 
 const meetingSelect =
   'id,room_name,title,host_name,scheduled_at,status,max_participants,is_public,created_at,participants(count),recordings(count)';
-
-function isAdmin(req: NextRequest) {
-  const expected = process.env.ADMIN_PASSWORD;
-  return Boolean(expected && req.headers.get('x-admin-password') === expected);
-}
 
 function unauthorized() {
   return NextResponse.json({ error: 'Password admin salah atau belum diatur' }, { status: 401 });
 }
 
 export async function GET(req: NextRequest) {
-  if (!isAdmin(req)) return unauthorized();
+  if (!hasValidAdminPassword(req)) return unauthorized();
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -71,7 +67,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!isAdmin(req)) return unauthorized();
+  if (!hasValidAdminPassword(req)) return unauthorized();
 
   let body: unknown;
   try {

@@ -2,8 +2,13 @@ import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { mapMeeting, type MeetingRow } from '@/lib/supabase-meetings';
+import { hasValidAdminPassword } from '@/lib/admin-auth';
 
 export async function POST(req: NextRequest) {
+  if (!hasValidAdminPassword(req)) {
+    return NextResponse.json({ error: 'Password admin salah atau belum diatur' }, { status: 401 });
+  }
+
   try {
     const { title, hostName, scheduledAt } = await req.json();
     const date = new Date(scheduledAt);

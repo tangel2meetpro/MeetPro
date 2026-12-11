@@ -11,6 +11,7 @@ function localDateTimeValue(date: Date) {
 export default function Home() {
   const [name, setName] = useState('');
   const [title, setTitle] = useState('Rapat baru');
+  const [adminPassword, setAdminPassword] = useState('');
   const [code, setCode] = useState('');
   const [startMode, setStartMode] = useState<'now' | 'scheduled'>('now');
   const [scheduledAt, setScheduledAt] = useState('');
@@ -26,6 +27,7 @@ export default function Home() {
 
   async function create() {
     if (!name.trim()) return alert('Isi nama Anda.');
+    if (!adminPassword) return alert('Password admin wajib diisi untuk membuat meeting.');
     let startTime: string | null = null;
     if (startMode === 'scheduled') {
       const selectedTime = new Date(scheduledAt);
@@ -39,7 +41,10 @@ export default function Home() {
     try {
       const response = await fetch('/api/meetings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPassword,
+        },
         body: JSON.stringify({ hostName: name, title, scheduledAt: startTime }),
       });
       const result = await response.json();
@@ -114,6 +119,17 @@ export default function Home() {
             className="field mt-2 mb-4"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
+          />
+
+          <label className="text-sm" htmlFor="admin-password">Password admin (wajib untuk membuat meeting)</label>
+          <input
+            id="admin-password"
+            className="field mt-2 mb-4"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Masukkan password admin"
+            value={adminPassword}
+            onChange={(event) => setAdminPassword(event.target.value)}
           />
 
           <fieldset className="mb-4">
