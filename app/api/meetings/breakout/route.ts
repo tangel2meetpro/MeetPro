@@ -1,2 +1,38 @@
-import {NextRequest,NextResponse} from 'next/server';import {randomBytes} from 'crypto';import {roomService} from '@/lib/livekit';import {prisma} from '@/lib/prisma';
-export async function POST(req:NextRequest){try{const {roomName,name}=await req.json();const parent=await prisma.meeting.findUnique({where:{roomName}});if(!parent)return NextResponse.json({error:'Meeting utama tidak ditemukan'},{status:404});const child=`${roomName}-br-${randomBytes(3).toString('hex')}`;await roomService().createRoom({name:child,maxParticipants:100});await prisma.breakoutRoom.create({data:{name:String(name||'Diskusi').slice(0,80),roomName:child,meetingId:parent.id}});return NextResponse.json({roomName:child});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Gagal membuat breakout room'},{status:500});}}
+import { randomBytes } from 'crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import { roomService } from '@/lib/livekit';
+import { getSupabaseAdmin } from '@/lib/supabase';
+
+export async function POST(req: NextRequest) {
+  try {
+    const { roomName, name } = await req.json();
+    const supabase = getSupabaseAdmin();
+    const { data: parent, error: parentError } = await supabase
+      .from('meetings')
+      .select('id')
+      .eq('room_name', roomName)
+      .maybeSingle();
+
+    if (parentError) throw parentError;
+    if (!parent) {
+      return NextResponse.json({ error: 'Meeting utama tidak ditemukan' }, { status: 404 });
+    }
+
+    const childRoomName = `${roomName}-br-${randomBytes(3).toString('hex')}`;
+    await roomService().createRoom({ name: childRoomName, maxParticipants: 100 });
+
+    const { error } = await supabase.from('breakout_rooms').insert({
+      name: String(name || 'Diskusi').slice(0, 80),
+      room_name: childRoomName,
+      meeting_id: parent.id,
+    });
+
+    if (error) throw error;
+    return NextResponse.json({ roomName: childRoomName });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Gagal membuat breakout room' },
+      { status: 500 },
+    );
+  }
+}

@@ -14,10 +14,10 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm install
-      - run: npx prisma generate
       - run: npm run build
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meetpro?schema=public
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_SECRET_KEY: ci-placeholder-only
           LIVEKIT_URL: wss://example.livekit.cloud
           LIVEKIT_API_KEY: devkey
           LIVEKIT_API_SECRET: devsecretdevsecretdevsecret

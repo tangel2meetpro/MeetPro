@@ -1,20 +1,17 @@
 # Menghubungkan MeetPro ke Supabase
 
-Starter ini menggunakan Prisma untuk mengakses PostgreSQL. Jadi Supabase dipakai sebagai penyedia database PostgreSQL; Supabase Auth dan Storage belum dipakai langsung.
+MeetPro menggunakan Supabase API melalui `@supabase/supabase-js`; API routes mengakses PostgreSQL di server dengan secret/service-role key. Supabase Auth dan Storage belum diintegrasikan.
 
-1. Buat project di https://supabase.com/.
-2. Buka **Project Settings → Database → Connection string**.
-3. Pilih URI / connection string. Untuk aplikasi serverless gunakan connection pooling (transaction/session sesuai instruksi Supabase dan Prisma). Untuk migrasi/schema gunakan direct connection bila tersedia.
-4. Salin URI ke `.env` sebagai `DATABASE_URL`. Ganti placeholder password dan pastikan karakter khusus pada password di-URL-encode.
-5. Jalankan `npx prisma generate` lalu `npx prisma db push`.
-6. Periksa tabel melalui Supabase Table Editor.
+Project MeetPro tersedia di [Supabase Dashboard](https://supabase.com/dashboard/project/ibosyjqddjtgivhadnwl).
 
-Contoh bentuk variabel (jangan menyalin placeholder apa adanya):
+## Konfigurasi lokal
 
-```env
-DATABASE_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@[HOST]:6543/postgres?pgbouncer=true&connection_limit=1"
-```
+1. Salin `.env.example` menjadi `.env`.
+2. Buka **Project Settings → API Keys** di dashboard. Salin secret key terbaru atau key `service_role` legacy. Jangan gunakan publishable/anon key untuk operasi server ini.
+3. Dari root project, jalankan `npm run supabase:configure`. Masukkan key dua kali saat diminta; input tersembunyi dan `.env` diperbarui tanpa menampilkan key.
+4. Di **SQL Editor**, jalankan isi file `supabase/schema.sql` satu kali untuk membuat tabel dan mengaktifkan RLS.
+5. Jalankan `npm run dev`.
 
-Gunakan format connection string aktual yang diberikan dashboard Supabase. Jangan commit `.env` atau membagikan password database. `DATABASE_URL` hanya digunakan server-side.
+Untuk Vercel, atur `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` pada Project → Settings → Environment Variables. `SUPABASE_SECRET_KEY` adalah rahasia server-side: jangan commit, jangan beri prefix `NEXT_PUBLIC_`, dan rotasi key jika pernah terpapar.
 
-**Penting:** tabel dibuat dan diakses melalui Prisma. Row Level Security Supabase belum menjadi lapisan otorisasi aplikasi pada starter ini. Sebelum produksi, implementasikan autentikasi/otorisasi yang benar dan tinjau akses database.
+Schema mengaktifkan RLS tanpa policy untuk membatasi akses publik; server menggunakan secret/service-role key yang melewati RLS. Karena key ini sangat berkuasa, semua akses harus tetap melalui API server. API meeting saat ini belum menerapkan autentikasi user/host produksi.

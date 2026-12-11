@@ -1,6 +1,57 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { roomService } from '@/lib/livekit';
 import { randomBytes } from 'crypto';
-export async function POST(req:NextRequest){try{const body=await req.json();const hostName=String(body.hostName||'').trim().slice(0,80);const title=String(body.title||'Meeting').trim().slice(0,120);if(!hostName)return NextResponse.json({error:'Nama host wajib diisi'}, {status:400});const roomName='meet-'+randomBytes(5).toString('hex');await roomService().createRoom({name:roomName,maxParticipants:500,emptyTimeout:600});const meeting=await prisma.meeting.create({data:{roomName,title,hostName,maxParticipants:500,isPublic:true}});return NextResponse.json({id:meeting.id,roomName});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Tidak dapat membuat meeting'}, {status:500});}}
-export async function GET(){try{const meetings=await prisma.meeting.findMany({orderBy:{createdAt:'desc'},take:100,include:{_count:{select:{recordings:true,participants:true}}}});return NextResponse.json(meetings);}catch(e){return NextResponse.json({error:'Database belum tersedia'}, {status:503});}}
+import { NextRequest, NextResponse } from 'next/server';
+import { roomService } from '@/lib/livekit';
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { mapMeetingWithCounts, type MeetingWithCounts } from '@/lib/supabase-meetings';
+
+const meetingSelect =
+  'id,room_name,title,host_name,scheduled_at,status,max_participants,is_public,created_at,participants(count),recordings(count)';
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const hostName = String(body.hostName || '').trim().slice(0, 80);
+    const title = String(body.title || 'Meeting').trim().slice(0, 120);
+    if (!hostName) {
+      return NextResponse.json({ error: 'Nama host wajib diisi' }, { status: 400 });
+    }
+
+    const roomName = `meet-${randomBytes(5).toString('hex')}`;
+    await roomService().createRoom({ name: roomName, maxParticipants: 500, emptyTimeout: 600 });
+
+    const { data, error } = await getSupabaseAdmin()
+      .from('meetings')
+      .insert({
+        room_name: roomName,
+        title,
+        host_name: hostName,
+        max_participants: 500,
+        is_public: true,
+      })
+      .select('id')
+      .single();
+
+    if (error) throw error;
+    return NextResponse.json({ id: data.id, roomName });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Tidak dapat membuat meeting' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function GET() {
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from('meetings')
+      .select(meetingSelect)
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) throw error;
+    return NextResponse.json(data.map((row) => mapMeetingWithCounts(row as MeetingWithCounts)));
+  } catch {
+    return NextResponse.json({ error: 'Database belum tersedia' }, { status: 503 });
+  }
+}

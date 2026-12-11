@@ -1,4 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createParticipantToken, roomService } from '@/lib/livekit';
-import { prisma } from '@/lib/prisma';
-export async function POST(req:NextRequest){try{const {roomName,name}=await req.json();const room=String(roomName||'').trim();const displayName=String(name||'Guest').trim().slice(0,80)||'Guest';if(!room)return NextResponse.json({error:'Room wajib diisi'},{status:400});const info=await roomService().listRooms([room]);if(!info.length)return NextResponse.json({error:'Meeting tidak ditemukan atau sudah berakhir'},{status:404});const participants=await roomService().listParticipants(room);if(participants.length>=500)return NextResponse.json({error:'Meeting sudah mencapai batas peserta'},{status:409});const identity=`${displayName.replace(/[^a-zA-Z0-9_-]/g,'-')}-${crypto.randomUUID().slice(0,8)}`;const token=await createParticipantToken(room,identity,displayName);const meeting=await prisma.meeting.findUnique({where:{roomName:room}});if(meeting)await prisma.participant.create({data:{identity,displayName,meetingId:meeting.id,role:participants.length===0?'host':'participant'}});return NextResponse.json({token,serverUrl:process.env.LIVEKIT_URL,identity});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Gagal membuat token'},{status:500});}}
+import { getSupabaseAdmin } from '@/lib/supabase';
+
+export async function POST(req: NextRequest) {
+  try {
+    const { roomName, name } = await req.json();
+    const room = String(roomName || '').trim();
+    const displayName = String(name || 'Guest').trim().slice(0, 80) || 'Guest';
+    if (!room) {
+      return NextResponse.json({ error: 'Room wajib diisi' }, { status: 400 });
+    }
+
+    const rooms = await roomService().listRooms([room]);
+    if (!rooms.length) {
+      return NextResponse.json({ error: 'Meeting tidak ditemukan atau sudah berakhir' }, { status: 404 });
+    }
+
+    const participants = await roomService().listParticipants(room);
+    if (participants.length >= 500) {
+      return NextResponse.json({ error: 'Meeting sudah mencapai batas peserta' }, { status: 409 });
+    }
+
+    const identity = `${displayName.replace(/[^a-zA-Z0-9_-]/g, '-')}-${crypto.randomUUID().slice(0, 8)}`;
+    const token = await createParticipantToken(room, identity, displayName);
+    const supabase = getSupabaseAdmin();
+    const { data: meeting, error: meetingError } = await supabase
+      .from('meetings')
+      .select('id')
+      .eq('room_name', room)
+      .maybeSingle();
+
+    if (meetingError) throw meetingError;
+    if (meeting) {
+      const { error } = await supabase.from('participants').insert({
+        identity,
+        display_name: displayName,
+        meeting_id: meeting.id,
+        role: participants.length === 0 ? 'host' : 'participant',
+      });
+
+      if (error) throw error;
+    }
+
+    return NextResponse.json({ token, serverUrl: process.env.LIVEKIT_URL, identity });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Gagal membuat token' },
+      { status: 500 },
+    );
+  }
+}

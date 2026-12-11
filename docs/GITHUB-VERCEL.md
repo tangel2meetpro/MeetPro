@@ -2,20 +2,25 @@
 
 ## Upload project ke GitHub
 
-1. Buat repository kosong bernama `MeetPro` di https://github.com/new.
-2. Ekstrak ZIP dan buka folder `meetpro` di VS Code.
-3. Buka Terminal → New Terminal, lalu jalankan:
+Repository publik untuk project ini sudah dibuat di
+https://github.com/tangel2meetpro/MeetPro. Pada salinan project yang sudah memiliki
+commit awal lokal, buka Terminal di folder project dan jalankan:
 
 ```bash
-git init
-git add .
-git commit -m "Initial MeetPro project"
-git branch -M main
-git remote add origin https://github.com/USERNAME/MeetPro.git
+git remote add origin https://github.com/tangel2meetpro/MeetPro.git
 git push -u origin main
 ```
 
-Ganti `USERNAME` dengan username GitHub. Jika Git meminta autentikasi, ikuti login GitHub di browser atau gunakan GitHub CLI.
+Jika `origin` sudah ada, periksa alamatnya dengan `git remote -v`. Untuk
+memperbaikinya, jalankan `git remote set-url origin
+https://github.com/tangel2meetpro/MeetPro.git`, lalu ulangi push.
+
+Jika Anda memulai dari salinan source yang belum diinisialisasi sebagai
+repository Git, jalankan `git init -b main`, `git add .`, dan
+`git commit -m "Initial MeetPro"` terlebih dahulu. Jangan menginisialisasi
+ulang repository atau membuat commit awal kedua jika langkah tersebut sudah
+dilakukan. Jika Git meminta autentikasi, selesaikan login GitHub melalui
+browser atau credential manager yang digunakan di komputer.
 
 ## Deploy ke Vercel
 
@@ -29,13 +34,15 @@ Ganti `USERNAME` dengan username GitHub. Jika Git meminta autentikasi, ikuti log
 
 Tambahkan variabel berikut di Vercel → Project → Settings → Environment Variables:
 
-- `DATABASE_URL`
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY` (server-only secret/service-role key; jangan gunakan prefix `NEXT_PUBLIC_`)
 - `LIVEKIT_URL`
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
 - `ADMIN_PASSWORD` (sementara; ganti dengan sistem admin auth sebelum produksi)
 - `NEXT_PUBLIC_APP_NAME`
 - `NEXT_PUBLIC_APP_URL` (alamat deployment)
+- `LIVEKIT_EGRESS_S3_ACCESS_KEY`, `LIVEKIT_EGRESS_S3_SECRET`, `LIVEKIT_EGRESS_S3_BUCKET`, dan `LIVEKIT_EGRESS_S3_REGION` (opsional; diperlukan untuk recording)
 
 Jangan memasukkan `.env` ke GitHub. `.gitignore` sudah mengecualikannya.
 
