@@ -188,7 +188,7 @@ export default function Home() {
       </section>
 
       <footer className="text-center muted text-xs px-6 pb-8">
-        © {new Date().getFullYear()} MeetPro. Built for better collaboration.
+        © 2026 MeetPro. Built By Helmi alatas
       </footer>
     </main>
   );
