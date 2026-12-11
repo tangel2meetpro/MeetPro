@@ -26,6 +26,11 @@ export default function Home() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
+      try {
+        window.sessionStorage.setItem(`meetpro-host:${result.roomName}`, result.hostCredential);
+      } catch {
+        throw new Error('Meeting dibuat, tetapi akses host tidak dapat disimpan di browser ini.');
+      }
       router.push(`/meeting/${result.roomName}?name=${encodeURIComponent(name)}`);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Gagal membuat meeting');

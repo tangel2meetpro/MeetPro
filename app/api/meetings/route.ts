@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { roomService } from '@/lib/livekit';
+import { createHostCredential, roomService } from '@/lib/livekit';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { mapMeetingWithCounts, type MeetingWithCounts } from '@/lib/supabase-meetings';
 
@@ -17,6 +17,8 @@ export async function POST(req: NextRequest) {
     }
 
     const roomName = `meet-${randomBytes(5).toString('hex')}`;
+    const hostIdentity = `host-${randomBytes(8).toString('hex')}`;
+    const hostCredential = createHostCredential(roomName, hostIdentity);
     await roomService().createRoom({ name: roomName, maxParticipants: 500, emptyTimeout: 600 });
 
     const { data, error } = await getSupabaseAdmin()
@@ -32,7 +34,7 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) throw error;
-    return NextResponse.json({ id: data.id, roomName });
+    return NextResponse.json({ id: data.id, roomName, hostCredential });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Tidak dapat membuat meeting' },
