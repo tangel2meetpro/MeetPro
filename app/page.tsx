@@ -1,10 +1,125 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-export default function Home(){
- const [name,setName]=useState(''); const [title,setTitle]=useState('Rapat baru'); const [code,setCode]=useState(''); const [busy,setBusy]=useState(false); const router=useRouter();
- useEffect(()=>{const room=new URLSearchParams(window.location.search).get('room');if(room)setCode(room)},[]);
- async function create(){ if(!name.trim())return alert('Isi nama Anda.'); setBusy(true); try{const r=await fetch('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostName:name,title})});const d=await r.json();if(!r.ok)throw Error(d.error);router.push(`/meeting/${d.roomName}?name=${encodeURIComponent(name)}`)}catch(e){alert(e instanceof Error?e.message:'Gagal membuat meeting')}finally{setBusy(false)} }
- function join(){if(!name.trim()||!code.trim())return alert('Isi nama dan kode meeting.');router.push(`/meeting/${encodeURIComponent(code.trim())}?name=${encodeURIComponent(name)}`)}
- return <main className="min-h-screen"><nav className="max-w-6xl mx-auto px-6 py-6 flex justify-between items-center"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-blue-600 grid place-items-center">▣</div><b className="text-xl">MeetPro</b></div><a className="muted text-sm hover:text-white" href="/admin">Admin dashboard ↗</a></nav><section className="max-w-6xl mx-auto px-6 pt-12 pb-20 grid lg:grid-cols-2 gap-12 items-center"><div><div className="text-blue-400 text-sm font-bold tracking-widest mb-5">VIDEO CONFERENCE PLATFORM</div><h1 className="text-5xl md:text-6xl font-bold leading-tight">Meet better.<br/><span className="text-blue-400">Work together.</span></h1><p className="muted text-lg mt-6 max-w-lg">Ruang kolaborasi online untuk rapat, presentasi, dan diskusi. Terhubung dari mana saja melalui browser.</p><p className="muted text-sm mt-2">Credit: Helmi.alatas</p><div className="flex flex-wrap gap-5 mt-9 text-sm muted"><span>✓ Video & audio</span><span>✓ Screen sharing</span><span>✓ Hingga 500 peserta*</span></div><p className="text-xs muted mt-3">*Batas teknis aktual bergantung pada kapasitas paket dan infrastruktur LiveKit.</p></div><div className="panel p-7 shadow-2xl"><h2 className="text-2xl font-bold">Mulai meeting</h2><p className="muted text-sm mt-2 mb-6">Masukkan nama untuk membuat atau bergabung.</p><label className="text-sm">Nama Anda</label><input className="field mt-2 mb-5" placeholder="Contoh: Andi" value={name} onChange={e=>setName(e.target.value)}/><label className="text-sm">Nama meeting baru</label><input className="field mt-2 mb-4" value={title} onChange={e=>setTitle(e.target.value)}/><button className="btn w-full" onClick={create} disabled={busy}>{busy?'Membuat...':'＋ Buat meeting baru'}</button><div className="flex items-center gap-3 my-5"><div className="h-px bg-slate-700 flex-1"/><span className="muted text-xs">ATAU GABUNG</span><div className="h-px bg-slate-700 flex-1"/></div><label className="text-sm">Kode / nama ruang meeting</label><input className="field mt-2 mb-3" placeholder="Masukkan kode meeting" value={code} onChange={e=>setCode(e.target.value)}/><button className="btn btn-secondary w-full" onClick={join}>Gabung meeting →</button></div></section><footer className="text-center muted text-xs pb-8">© {new Date().getFullYear()} MeetPro. Built for better collaboration.</footer></main>
+
+export default function Home() {
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('Rapat baru');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    const room = new URLSearchParams(window.location.search).get('room');
+    if (room) setCode(room);
+  }, []);
+
+  async function create() {
+    if (!name.trim()) return alert('Isi nama Anda.');
+    setBusy(true);
+    try {
+      const response = await fetch('/api/meetings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hostName: name, title }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      router.push(`/meeting/${result.roomName}?name=${encodeURIComponent(name)}`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Gagal membuat meeting');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function join() {
+    if (!name.trim() || !code.trim()) return alert('Isi nama dan kode meeting.');
+    router.push(`/meeting/${encodeURIComponent(code.trim())}?name=${encodeURIComponent(name)}`);
+  }
+
+  return (
+    <main className="min-h-screen flex flex-col">
+      <nav className="max-w-6xl w-full mx-auto px-6 py-6 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 grid place-items-center" aria-hidden="true">
+            ▣
+          </div>
+          <b className="text-xl">MeetPro</b>
+        </div>
+        <a className="muted text-sm hover:text-white" href="/admin">
+          Admin dashboard ↗
+        </a>
+      </nav>
+
+      <section className="max-w-6xl w-full mx-auto px-6 pt-8 pb-12 flex-1 grid min-[900px]:grid-cols-[minmax(0,1fr)_432px] gap-10 min-[900px]:gap-12 items-center">
+        <div className="min-w-0">
+          <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-6">TANGSEL 2</h1>
+          <p className="text-blue-400 text-sm font-bold tracking-widest mb-4">
+            VIDEO CONFERENCE PLATFORM
+          </p>
+          <p className="text-4xl md:text-5xl font-bold leading-tight">
+            Meet better.
+            <br />
+            <span className="text-blue-400">Work together.</span>
+          </p>
+          <p className="muted text-xs mt-1">Credit: Helmi.alatas</p>
+          <img
+            className="w-full max-w-[440px] h-auto object-contain object-left-top mt-2"
+            src="/team-photo.png"
+            alt="Tim Tangsel 2"
+          />
+        </div>
+
+        <div className="panel p-6 md:p-7 shadow-2xl w-full">
+          <h2 className="text-2xl font-bold">Mulai meeting</h2>
+          <p className="muted text-sm mt-2 mb-6">Masukkan nama untuk membuat atau bergabung.</p>
+
+          <label className="text-sm" htmlFor="participant-name">Nama Anda</label>
+          <input
+            id="participant-name"
+            className="field mt-2 mb-5"
+            placeholder="Contoh: Andi"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+
+          <label className="text-sm" htmlFor="meeting-title">Nama meeting baru</label>
+          <input
+            id="meeting-title"
+            className="field mt-2 mb-4"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+
+          <button className="btn w-full" onClick={create} disabled={busy}>
+            {busy ? 'Membuat...' : '＋ Buat meeting baru'}
+          </button>
+
+          <div className="flex items-center gap-3 my-5">
+            <div className="h-px bg-slate-700 flex-1" />
+            <span className="muted text-xs">ATAU GABUNG</span>
+            <div className="h-px bg-slate-700 flex-1" />
+          </div>
+
+          <label className="text-sm" htmlFor="meeting-code">Kode / nama ruang meeting</label>
+          <input
+            id="meeting-code"
+            className="field mt-2 mb-3"
+            placeholder="Masukkan kode meeting"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+          <button className="btn btn-secondary w-full" onClick={join}>
+            Gabung meeting →
+          </button>
+        </div>
+      </section>
+
+      <footer className="text-center muted text-xs px-6 pb-8">
+        © {new Date().getFullYear()} MeetPro. Built for better collaboration.
+      </footer>
+    </main>
+  );
 }
