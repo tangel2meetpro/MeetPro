@@ -18,14 +18,53 @@ function unauthorized() {
 export async function GET(req: NextRequest) {
   if (!isAdmin(req)) return unauthorized();
   try {
-    const { data, error } = await getSupabaseAdmin()
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
       .from('meetings')
       .select(meetingSelect)
       .order('created_at', { ascending: false })
       .limit(200);
 
     if (error) throw error;
-    return NextResponse.json(data.map((row) => mapMeetingWithCounts(row as MeetingWithCounts)));
+    const participantNames = new Map<string, string[]>();
+    const seenNames = new Map<string, Set<string>>();
+    const meetingIds = data.map((meeting) => meeting.id);
+    const pageSize = 1000;
+    let offset = 0;
+
+    while (meetingIds.length > 0) {
+      const { data: participants, error: participantsError } = await supabase
+        .from('participants')
+        .select('id,meeting_id,display_name,joined_at')
+        .in('meeting_id', meetingIds)
+        .order('joined_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (participantsError) throw participantsError;
+      for (const participant of participants) {
+        const name = participant.display_name.trim();
+        if (!name) continue;
+
+        const names = participantNames.get(participant.meeting_id) ?? [];
+        const seen = seenNames.get(participant.meeting_id) ?? new Set<string>();
+        const normalizedName = name.toLocaleLowerCase();
+        if (!seen.has(normalizedName)) {
+          names.push(name);
+          seen.add(normalizedName);
+          participantNames.set(participant.meeting_id, names);
+          seenNames.set(participant.meeting_id, seen);
+        }
+      }
+
+      if (participants.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    return NextResponse.json(data.map((row) => ({
+      ...mapMeetingWithCounts(row as MeetingWithCounts),
+      participantNames: participantNames.get(row.id) ?? [],
+    })));
   } catch {
     return NextResponse.json({ error: 'Database belum dikonfigurasi' }, { status: 503 });
   }

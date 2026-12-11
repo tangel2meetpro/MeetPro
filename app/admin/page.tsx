@@ -8,6 +8,7 @@ type AdminMeeting = {
   roomName: string;
   createdAt: string;
   _count: { participants: number };
+  participantNames: string[];
 };
 
 export default function Admin() {
@@ -109,7 +110,22 @@ export default function Admin() {
                     <td className="p-2">{meeting.hostName}</td>
                     <td className="p-2">{meeting.roomName}</td>
                     <td className="p-2">{new Date(meeting.createdAt).toLocaleString('id-ID')}</td>
-                    <td className="p-2">{meeting._count.participants}</td>
+                    <td className="max-w-64 p-2">
+                      {meeting._count.participants === 0 ? (
+                        <span className="muted">0</span>
+                      ) : (
+                        <details>
+                          <summary className="cursor-pointer text-blue-300">
+                            {meeting._count.participants} catatan · lihat nama
+                          </summary>
+                          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs">
+                            {meeting.participantNames.map((name) => (
+                              <li key={name}>{name}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </td>
                     <td className="p-2">
                       <button
                         className="btn btn-secondary text-xs"
