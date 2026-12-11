@@ -46,6 +46,8 @@ Tambahkan variabel berikut di Vercel → Project → Settings → Environment Va
 
 Jangan memasukkan `.env` ke GitHub. `.gitignore` sudah mengecualikannya.
 
+Admin dapat menghapus meeting dari `/admin`. Penghapusan bersifat permanen: ruang LiveKit ditutup dan data meeting beserta data terkait di database ikut dihapus.
+
 ## Catatan
 
 Vercel meng-host Next.js, bukan server media LiveKit. Media meeting tetap berjalan melalui LiveKit Cloud / infrastruktur LiveKit terpisah. Pastikan domain Vercel diizinkan dalam pengaturan LiveKit bila diperlukan.
