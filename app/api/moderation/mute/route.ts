@@ -7,9 +7,30 @@ export async function POST(req: NextRequest) {
     const { roomName, hostCredential, targetIdentity, source, muted } = await req.json();
     const room = String(roomName || '').trim();
     const target = String(targetIdentity || '').trim();
+    const normalizedSource = source === 'microphone' || source === TrackSource.MICROPHONE
+      ? 'microphone'
+      : source === 'camera' || source === TrackSource.CAMERA
+        ? 'camera'
+        : null;
+    const muteState = typeof muted === 'boolean'
+      ? muted
+      : muted === 'true'
+        ? true
+        : muted === 'false'
+          ? false
+          : null;
 
-    if (!room || !target || !['microphone', 'camera'].includes(source) || typeof muted !== 'boolean') {
-      return NextResponse.json({ error: 'Permintaan moderasi tidak valid' }, { status: 400 });
+    if (!room) {
+      return NextResponse.json({ error: 'Nama ruang meeting tidak terkirim' }, { status: 400 });
+    }
+    if (!target) {
+      return NextResponse.json({ error: 'Peserta yang akan diatur tidak terkirim' }, { status: 400 });
+    }
+    if (!normalizedSource) {
+      return NextResponse.json({ error: 'Jenis perangkat tidak valid' }, { status: 400 });
+    }
+    if (muteState === null) {
+      return NextResponse.json({ error: 'Status mute tidak valid' }, { status: 400 });
     }
 
     const host = typeof hostCredential === 'string'
@@ -29,14 +50,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Peserta tidak ditemukan di meeting ini' }, { status: 404 });
     }
 
-    const trackSource = source === 'microphone' ? TrackSource.MICROPHONE : TrackSource.CAMERA;
+    const trackSource = normalizedSource === 'microphone' ? TrackSource.MICROPHONE : TrackSource.CAMERA;
     const track = participant.tracks.find((item) => item.source === trackSource);
     if (!track) {
       return NextResponse.json({ error: 'Peserta belum mengaktifkan perangkat ini' }, { status: 409 });
     }
 
-    await service.mutePublishedTrack(room, target, track.sid, muted);
-    return NextResponse.json({ success: true, muted });
+    await service.mutePublishedTrack(room, target, track.sid, muteState);
+    return NextResponse.json({ success: true, muted: muteState });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Gagal mengatur peserta' },

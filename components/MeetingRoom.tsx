@@ -81,7 +81,7 @@ function HostControls({ roomName, hostCredential }: { roomName: string; hostCred
   );
 }
 
-function MeetingTools({ hostCredential, isHost }: { hostCredential: string; isHost: boolean }) {
+function MeetingTools({ roomName, hostCredential, isHost }: { roomName: string; hostCredential: string; isHost: boolean }) {
   const room = useRoomContext();
   const [hand, setHand] = useState(false);
   const [chat, setChat] = useState('');
@@ -126,7 +126,7 @@ function MeetingTools({ hostCredential, isHost }: { hostCredential: string; isHo
       const response = await fetch(`/api/recording/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomName: room.name }),
+        body: JSON.stringify({ roomName }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -143,7 +143,7 @@ function MeetingTools({ hostCredential, isHost }: { hostCredential: string; isHo
       const response = await fetch('/api/meetings/breakout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomName: room.name, name: label }),
+        body: JSON.stringify({ roomName, name: label }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -154,7 +154,7 @@ function MeetingTools({ hostCredential, isHost }: { hostCredential: string; isHo
   }
 
   async function shareMeeting() {
-    const invite = new URL(`/meeting/${encodeURIComponent(room.name)}`, window.location.origin);
+    const invite = new URL(`/meeting/${encodeURIComponent(roomName)}`, window.location.origin);
     invite.searchParams.set('name', 'Tamu');
     const message = 'Klik tautan ini untuk langsung bergabung ke meeting MeetPro.';
     try {
@@ -172,7 +172,7 @@ function MeetingTools({ hostCredential, isHost }: { hostCredential: string; isHo
 
   return (
     <>
-      {isHost && <HostControls roomName={room.name} hostCredential={hostCredential} />}
+      {isHost && <HostControls roomName={roomName} hostCredential={hostCredential} />}
       <div className="absolute top-3 right-3 z-20 flex flex-wrap justify-end gap-2">
         <button className="btn btn-secondary text-xs" onClick={shareMeeting}>↗ Bagikan meeting</button>
         <button className="btn btn-secondary text-xs" onClick={toggleHand}>
@@ -258,7 +258,7 @@ export default function MeetingRoom({ roomName, name }: { roomName: string; name
           style={{ height: '100%' }}
           onDisconnected={() => location.href = '/'}
         >
-          <MeetingTools hostCredential={hostCredential} isHost={isHost} />
+          <MeetingTools roomName={roomName} hostCredential={hostCredential} isHost={isHost} />
           <VideoConference />
           <RoomAudioRenderer />
         </LiveKitRoom>
