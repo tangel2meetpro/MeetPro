@@ -3,26 +3,44 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+function localDateTimeValue(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export default function Home() {
   const [name, setName] = useState('');
   const [title, setTitle] = useState('Rapat baru');
   const [code, setCode] = useState('');
+  const [startMode, setStartMode] = useState<'now' | 'scheduled'>('now');
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [minimumStartAt, setMinimumStartAt] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get('room');
     if (room) setCode(room);
+    setMinimumStartAt(localDateTimeValue(new Date()));
   }, []);
 
   async function create() {
     if (!name.trim()) return alert('Isi nama Anda.');
+    let startTime: string | null = null;
+    if (startMode === 'scheduled') {
+      const selectedTime = new Date(scheduledAt);
+      if (!scheduledAt || Number.isNaN(selectedTime.getTime()) || selectedTime <= new Date()) {
+        return alert('Pilih tanggal dan jam di masa depan.');
+      }
+      startTime = selectedTime.toISOString();
+    }
+
     setBusy(true);
     try {
       const response = await fetch('/api/meetings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hostName: name, title }),
+        body: JSON.stringify({ hostName: name, title, scheduledAt: startTime }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -98,8 +116,55 @@ export default function Home() {
             onChange={(event) => setTitle(event.target.value)}
           />
 
+          <fieldset className="mb-4">
+            <legend className="text-sm">Waktu mulai meeting</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 p-3 text-sm">
+                <input
+                  type="radio"
+                  name="meeting-start-mode"
+                  value="now"
+                  checked={startMode === 'now'}
+                  onChange={() => setStartMode('now')}
+                  className="accent-blue-500"
+                />
+                <span>Mulai sekarang</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 p-3 text-sm">
+                <input
+                  type="radio"
+                  name="meeting-start-mode"
+                  value="scheduled"
+                  checked={startMode === 'scheduled'}
+                  onChange={() => {
+                    setStartMode('scheduled');
+                    if (!scheduledAt) {
+                      setScheduledAt(localDateTimeValue(new Date(Date.now() + 15 * 60 * 1000)));
+                    }
+                  }}
+                  className="accent-blue-500"
+                />
+                <span>Atur tanggal &amp; jam</span>
+              </label>
+            </div>
+            {startMode === 'scheduled' && (
+              <>
+                <label className="mt-3 block text-sm" htmlFor="meeting-start-time">Tanggal dan jam mulai</label>
+                <input
+                  id="meeting-start-time"
+                  className="field mt-2"
+                  type="datetime-local"
+                  min={minimumStartAt}
+                  value={scheduledAt}
+                  onChange={(event) => setScheduledAt(event.target.value)}
+                />
+                <p className="muted mt-2 text-xs">Peserta baru bisa masuk pada waktu yang dipilih.</p>
+              </>
+            )}
+          </fieldset>
+
           <button className="btn w-full" onClick={create} disabled={busy}>
-            {busy ? 'Membuat...' : '＋ Buat meeting baru'}
+            {busy ? 'Membuat...' : startMode === 'scheduled' ? '＋ Jadwalkan meeting' : '＋ Buat meeting baru'}
           </button>
 
           <div className="flex items-center gap-3 my-5">

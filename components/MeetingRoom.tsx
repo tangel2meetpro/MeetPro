@@ -234,7 +234,14 @@ export default function MeetingRoom({ roomName, name }: { roomName: string; name
         body: JSON.stringify({ roomName, name: cleanName, hostCredential: hostCredential || undefined }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) {
+        const scheduledStart = result.scheduledAt
+          ? new Date(result.scheduledAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+          : '';
+        throw new Error(scheduledStart
+          ? `Meeting belum dimulai. Anda bisa masuk mulai ${scheduledStart}.`
+          : result.error);
+      }
       setIsHost(Boolean(result.isHost));
       setToken(result.token);
       setUrl(result.serverUrl);

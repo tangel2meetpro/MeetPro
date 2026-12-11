@@ -16,12 +16,16 @@ function signHostCredential(payload: string) {
   return createHmac('sha256', secret).update(payload).digest('base64url');
 }
 
-export function createHostCredential(roomName: string, hostIdentity: string) {
+export function createHostCredential(roomName: string, hostIdentity: string, startsAt?: Date) {
+  const now = Math.floor(Date.now() / 1000);
   const payload = Buffer.from(
     JSON.stringify({
       roomName,
       hostIdentity,
-      expiresAt: Math.floor(Date.now() / 1000) + 4 * 60 * 60,
+      expiresAt: Math.max(
+        now + 4 * 60 * 60,
+        startsAt ? Math.floor(startsAt.getTime() / 1000) + 4 * 60 * 60 : 0,
+      ),
     } satisfies HostCredential),
   ).toString('base64url');
   return `${payload}.${signHostCredential(payload)}`;

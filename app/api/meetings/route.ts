@@ -12,14 +12,24 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const hostName = String(body.hostName || '').trim().slice(0, 80);
     const title = String(body.title || 'Meeting').trim().slice(0, 120);
+    let scheduledAt: Date | null = null;
     if (!hostName) {
       return NextResponse.json({ error: 'Nama host wajib diisi' }, { status: 400 });
+    }
+    if (body.scheduledAt) {
+      const selectedTime = new Date(body.scheduledAt);
+      if (Number.isNaN(selectedTime.getTime()) || selectedTime <= new Date()) {
+        return NextResponse.json({ error: 'Tanggal dan jam mulai harus berada di masa depan.' }, { status: 400 });
+      }
+      scheduledAt = selectedTime;
     }
 
     const roomName = `meet-${randomBytes(5).toString('hex')}`;
     const hostIdentity = `host-${randomBytes(8).toString('hex')}`;
-    const hostCredential = createHostCredential(roomName, hostIdentity);
-    await roomService().createRoom({ name: roomName, maxParticipants: 500, emptyTimeout: 600 });
+    const hostCredential = createHostCredential(roomName, hostIdentity, scheduledAt ?? undefined);
+    if (!scheduledAt) {
+      await roomService().createRoom({ name: roomName, maxParticipants: 500, emptyTimeout: 600 });
+    }
 
     const { data, error } = await getSupabaseAdmin()
       .from('meetings')
@@ -27,6 +37,8 @@ export async function POST(req: NextRequest) {
         room_name: roomName,
         title,
         host_name: hostName,
+        scheduled_at: scheduledAt?.toISOString() ?? null,
+        status: scheduledAt ? 'scheduled' : 'created',
         max_participants: 500,
         is_public: true,
       })
